@@ -49,4 +49,5 @@ AUG_NOISE_FACTOR = 0.005
 # Files
 MODEL_PATH_BASELINE = MODELS_DIR / "ser_cnn_model.keras"
 MODEL_PATH = MODELS_DIR / "ser_cnn_exp3_model.keras"
+ROBUST_MODEL_PATH = MODELS_DIR / "ser_robust.keras"  # the one the app uses
 ENCODER_PATH = MODELS_DIR / "label_encoder.pkl"

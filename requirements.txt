@@ -1,9 +1,9 @@
-numpy
-pandas
-librosa
-scikit-learn
-tensorflow
+numpy<3
+librosa>=0.10,<1
+scikit-learn>=1.6,<2
+tensorflow>=2.16,<3
 matplotlib
 seaborn
-streamlit
+streamlit>=1.40,<2
 pytest
+pandas

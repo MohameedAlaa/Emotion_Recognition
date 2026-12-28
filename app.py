@@ -1,38 +1,38 @@
+import io
+
 import streamlit as st
-import tempfile
-import os
 
 from src.inference import predict
+from src.speech import NoSpeechError
 
-st.set_page_config(page_title="Speech Emotion Recognition", layout="centered")
+st.set_page_config(page_title="Speech Emotion Recognition", page_icon="🎙️", layout="centered")
 
 st.title("🎙️ Speech Emotion Recognition")
-st.write("Upload a WAV file to predict the emotion. The model was trained on the RAVDESS dataset.")
+st.write("Say a sentence with feeling, or choose a recording. The model learned from actors speaking "
+         "English (RAVDESS), so clear, acted emotion works best.")
 
-uploaded_file = st.file_uploader("Choose a WAV audio file...", type=["wav"])
+record_tab, file_tab = st.tabs(["Record", "Choose a file"])
+with record_tab:
+    recording = st.audio_input("Press the microphone, speak for a few seconds, then press stop")
+with file_tab:
+    upload = st.file_uploader("WAV, MP3, FLAC or OGG", type=["wav", "mp3", "flac", "ogg"])
+    if upload:
+        st.audio(upload)
 
-if uploaded_file is not None:
-    st.audio(uploaded_file, format='audio/wav')
-    
-    if st.button("Predict Emotion"):
-        with st.spinner('Analyzing audio...'):
-            # Save uploaded file to a temporary file
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp_file:
-                tmp_file.write(uploaded_file.getvalue())
-                tmp_path = tmp_file.name
-                
-            try:
-                emotion, probs = predict(tmp_path)
-                
-                st.success(f"### Predicted Emotion: **{emotion.upper()}**")
-                
-                st.write("#### Confidence Scores")
-                # Sort probabilities descending
-                sorted_probs = sorted(probs.items(), key=lambda item: item[1], reverse=True)
-                for emo, prob in sorted_probs:
-                    st.progress(float(prob), text=f"{emo}: {prob:.2%}")
-                    
-            except Exception as e:
-                st.error(f"Error during prediction: {e}")
-            finally:
-                os.remove(tmp_path)
+audio = upload or recording
+if audio:
+    try:
+        with st.spinner("Listening…"):
+            emotion, probabilities = predict(io.BytesIO(audio.getvalue()))
+    except NoSpeechError as error:
+        st.warning(str(error))
+    except Exception as error:  # an unreadable file must not take the page down
+        print(f"Could not read the audio: {error!r}")
+        st.error("This file could not be read as audio. Try a WAV or MP3 recording.")
+    else:
+        ranked = sorted(probabilities.items(), key=lambda item: item[1], reverse=True)
+        sure = "I think this is" if ranked[0][1] >= 0.5 else "Hard to tell. My best guess is"
+        st.success(f"{sure} **{emotion}** ({ranked[0][1]:.0%})")
+        for name, probability in ranked:
+            st.progress(probability, text=f"{name}: {probability:.0%}")
+        st.caption("On voices it never heard, the model names the right one of 8 emotions about two times in three.")

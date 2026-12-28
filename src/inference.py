@@ -1,52 +1,25 @@
-import numpy as np
+from functools import lru_cache
+from typing import Dict, Tuple
+
+import librosa
 import tensorflow as tf
-import pickle
-from typing import Tuple, Dict
 
-from src.config import MODEL_PATH, ENCODER_PATH
-from src.features import extract_mfcc
+from src.config import CLASSES, ROBUST_MODEL_PATH
+from src.speech import RATE, windows
 
-# Global variables for lazy loading
-_MODEL = None
-_ENCODER = None
 
-def load_artifacts():
-    """Loads the model and encoder lazily."""
-    global _MODEL, _ENCODER
-    if _MODEL is None:
-        _MODEL = tf.keras.models.load_model(MODEL_PATH)
-    if _ENCODER is None:
-        with open(ENCODER_PATH, 'rb') as f:
-            _ENCODER = pickle.load(f)
+@lru_cache(maxsize=1)
+def load_model():
+    return tf.keras.models.load_model(ROBUST_MODEL_PATH, compile=False)
 
-def predict(audio_path: str) -> Tuple[str, Dict[str, float]]:
+
+def predict(audio_file) -> Tuple[str, Dict[str, float]]:
     """
-    Predicts the emotion of a given audio file.
-    
-    Args:
-        audio_path (str): Path to the WAV file.
-        
-    Returns:
-        Tuple[str, Dict[str, float]]: The predicted emotion string and a dictionary of probabilities.
+    Predicts the emotion in a recording (a path or an open file, of any length).
+
+    Returns the likeliest emotion and the probability of each one.
+    Raises src.speech.NoSpeechError when the recording is silent or too short.
     """
-    load_artifacts()
-    
-    # 1. Exact same preprocessing as training
-    mfcc = extract_mfcc(file_path=audio_path)
-    
-    # Expand dims to match batch shape: (1, T, N_MFCC)
-    X = np.expand_dims(mfcc, axis=0)
-    
-    # 2. Predict
-    probs = _MODEL.predict(X)[0]
-    
-    # 3. Decode
-    predicted_idx = np.argmax(probs)
-    predicted_emotion = _ENCODER.inverse_transform([predicted_idx])[0]
-    
-    prob_dict = {
-        _ENCODER.inverse_transform([i])[0]: float(probs[i])
-        for i in range(len(probs))
-    }
-    
-    return predicted_emotion, prob_dict
+    audio, _ = librosa.load(audio_file, sr=RATE, mono=True, duration=60)
+    probabilities = load_model().predict(windows(audio), verbose=0).mean(axis=0)
+    return CLASSES[int(probabilities.argmax())], dict(zip(CLASSES, map(float, probabilities)))

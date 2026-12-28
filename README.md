@@ -5,7 +5,7 @@
 <p>
   <a href="https://codealpha-emotion-recognition.streamlit.app/"><img src="https://img.shields.io/badge/Live%20Demo-Streamlit%20App-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Streamlit Demo"/></a>
   <img src="https://img.shields.io/badge/TensorFlow%20%2F%20Keras-1D%20CNN-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white" alt="TensorFlow / Keras"/>
-  <img src="https://img.shields.io/badge/librosa-40%20MFCCs-E11D48?style=for-the-badge" alt="librosa"/>
+  <img src="https://img.shields.io/badge/librosa-Log--Mel%20%C2%B7%20MFCC-E11D48?style=for-the-badge" alt="librosa"/>
   <img src="https://img.shields.io/badge/RAVDESS-1%2C440%20Clips%20%C2%B7%2024%20Actors-F59E0B?style=for-the-badge" alt="RAVDESS"/>
   <img src="https://img.shields.io/badge/Split-Actor--Disjoint-10B981?style=for-the-badge" alt="Actor-Disjoint Split"/>
   <img src="https://img.shields.io/badge/pytest-Unit%20Tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white" alt="pytest"/>
@@ -25,7 +25,7 @@
 
 ## Overview
 
-**Speech Emotion Recognition (SER)** is an 8-class voice emotion classifier trained on the **RAVDESS** dataset (**1,440 speech clips across 24 professional actors**) using **40-band MFCC acoustic features** (`librosa`) and a **1D Convolutional Neural Network** (TensorFlow/Keras).
+**Speech Emotion Recognition (SER)** is an 8-class voice emotion classifier trained on the **RAVDESS** dataset (**1,440 speech clips across 24 professional actors**) with **1D convolutional networks**. Record yourself or upload a file, and the app names the emotion: it is right on **66.1%** of clips from voices it never heard, and stays there with silence, noise or a phone line (see [Results](#experiments--honest-results)).
 
 Unlike inflated random-split SER benchmarks that leak speaker voiceprints between train and test folds, this project enforces a **strict speaker-independent (actor-disjoint) split** (`Actor_01–18` train, `Actor_19–21` validation, `Actor_22–24` test) so every test prediction evaluates true generalization to completely unseen voices.
 
@@ -34,6 +34,10 @@ Test the live classifier with your own audio clips at **[codealpha-emotion-recog
 ---
 
 ## Audio Pipeline & 1D CNN Architecture
+
+**In the app** (`src/speech.py`, `src/inference.py`): find the speech and cut the silence around it → 64-band log-mel spectrogram, 60 to 3,800 Hz (what a phone carries) → 2-second windows, levelled → four small 1D CNNs, averaged → 8 emotions. A silent recording gets a clear message instead of a guess.
+
+**Experiments 1 to 3** used the pipeline below:
 
 ```mermaid
 flowchart LR
@@ -45,7 +49,7 @@ flowchart LR
     Head --> Classes["8 Emotion Classes<br/>Neutral · Calm · Happy · Sad<br/>Angry · Fearful · Disgust · Surprised"]
 ```
 
-Shared preprocessing logic in `src/features.py` guarantees bit-consistent feature extraction between offline training (`src/train.py`) and live Streamlit inference (`app.py` / `src/inference.py`).
+Shared preprocessing logic in `src/features.py` guarantees bit-consistent feature extraction between offline training (`src/train.py`) and the evaluation (`src/evaluate.py`).
 
 ---
 
@@ -73,12 +77,28 @@ All evaluations measure **unseen-actor performance** across the **180 held-out c
 | **Baseline** | 40 MFCCs · 1D CNN (`64→128→256`) | Standard training | 50.56% | 0.445 | Strong training fit, significant speaker overfitting |
 | **Exp 1** | 40 MFCCs · Reduced 1D CNN + Dropout/L2 | Heavy capacity reduction | 39.44% | 0.310 | Underfit — cutting capacity alone hurts acoustic representation |
 | **Exp 2** | 128-band Mel-Spectrogram · 2D CNN | L2 + Dropout | 23.33% | — | Severe overfitting of parameter-heavy 2D CNN on 1,440 clips |
-| **Exp 3 (Selected)** | **40 MFCCs · 1D CNN (`64→128→256`)** | **On-the-fly noise, time-stretch & pitch-shift** | **56.7% – 59.4%** | **0.56 – 0.59** | **Best unseen-speaker generalization** |
+| **Exp 3** | **40 MFCCs · 1D CNN (`64→128→256`)** | **On-the-fly noise, time-stretch & pitch-shift** | **56.7% – 59.4%** | **0.56 – 0.59** | Good on clean clips, breaks on real recordings (below) |
+| **Exp 4 (in the app)** | **64-band log-mel, speech only · four averaged 1D CNNs** | **Pitch, speed, noise, masking, mixup** | **66.1%** | **0.64** | **Holds up on real recordings** |
 
 > [!NOTE]
 > **Reconciling Saved vs. Notebook Runs:** On the 180 unseen-actor test clips, Exp 3 achieved **59.44% test accuracy / 0.59 macro F1** (`test loss = 1.2792`) in the saved production checkpoint evaluation (`results/classification_report.txt`, `models/ser_cnn_exp3_model.keras`) and **56.67% test accuracy (~0.56 macro F1)** in the newer notebook re-execution (`notebooks/CodeAlpha_Task2_Emotion_Recognition.ipynb`). Reporting **56.7%–59.4% accuracy** and **0.56–0.59 macro F1** honestly captures normal stochastic variance on a 180-clip speaker-disjoint test set.
 
-### Per-Class Breakdown (`results/classification_report.txt` · 180 Unseen-Actor Clips)
+### Recordings are not dataset clips
+
+The same 180 test clips, changed the way real recordings differ (`python -m src.evaluate_robust`, saved in `results/robustness.txt`):
+
+| Recording | Exp 3 | Exp 4 (in the app) |
+|:---|---:|---:|
+| RAVDESS clip | 56.7% | **66.1%** |
+| 3 s of silence first | 13.3% | **67.2%** |
+| 6 s, noise around the speech | 32.2% | **66.7%** |
+| Noisy room | 48.3% | **67.2%** |
+| Phone call | 28.3% | **67.2%** |
+| Quiet microphone | 56.7% | **66.1%** |
+
+Limits: RAVDESS is acted North American English, so everyday speech and other languages will score lower. Sad (recall 0.29) and neutral (0.42) are the weakest.
+
+### Exp 3 Per-Class Breakdown (`results/classification_report.txt` · 180 Unseen-Actor Clips)
 
 | Emotion | Precision | Recall | F1-Score | Support |
 |:---|---:|---:|---:|---:|
@@ -99,7 +119,7 @@ All evaluations measure **unseen-actor performance** across the **180 held-out c
 
 ```text
 CodeAlpha_Emotion_Recognition/
-├── app.py                   # Interactive Streamlit voice emotion web app (uses Exp 3 model)
+├── app.py                   # Interactive Streamlit voice emotion app: record or upload
 ├── run_pipeline.py          # Runs src.train.train_model() and src.evaluate.evaluate_model()
 ├── requirements.txt         # Python dependencies
 ├── src/
@@ -109,9 +129,13 @@ CodeAlpha_Emotion_Recognition/
 │   ├── model.py             # 1D CNN (MFCC) and 2D CNN (Mel-Spectrogram) architectures
 │   ├── train.py             # Training orchestration & model checkpointing
 │   ├── evaluate.py          # Unseen-actor classification report & confusion matrix
-│   └── inference.py         # Single-clip inference helper for Streamlit
+│   ├── speech.py            # Finds the speech and turns it into what the app's model hears
+│   ├── train_robust.py      # Trains the app's model (Exp 4)
+│   ├── evaluate_robust.py   # Exp 3 against Exp 4 on altered recordings
+│   └── inference.py         # Prediction for the app
 ├── models/
-│   ├── ser_cnn_exp3_model.keras  # Production Exp 3 augmented 1D CNN checkpoint
+│   ├── ser_robust.keras          # Exp 4, used by the app
+│   ├── ser_cnn_exp3_model.keras  # Exp 3 augmented 1D CNN checkpoint
 │   ├── ser_cnn_model.keras       # Baseline 1D CNN checkpoint
 │   └── label_encoder.pkl         # Fitted 8-class LabelEncoder
 ├── notebooks/
@@ -121,6 +145,7 @@ CodeAlpha_Emotion_Recognition/
 │   └── banner.svg           # Animated acoustic signal lab hero banner
 └── tests/
     ├── test_data_loader.py  # Actor split & zero-leakage verification tests
+    ├── test_speech.py       # Silence, noise, loudness, length and file format tests
     └── test_features.py     # Audio normalization & MFCC feature shape tests
 ```
 
@@ -146,7 +171,7 @@ python -m pytest tests/ -v
 
 ### 3. Launch the Streamlit Web App
 
-Uses the saved Exp 3 checkpoint (`models/ser_cnn_exp3_model.keras`) for real-time audio classification:
+Uses `models/ser_robust.keras`:
 
 ```bash
 streamlit run app.py
@@ -155,5 +180,8 @@ streamlit run app.py
 ### 4. Re-Train & Evaluate Locally (Requires RAVDESS under `data/RAVDESS/`)
 
 ```bash
-python run_pipeline.py
+python run_pipeline.py          # baseline experiments
+pip install torch
+python -m src.train_robust      # the model in the app
+python -m src.evaluate_robust
 ```
