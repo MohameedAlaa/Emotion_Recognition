@@ -1,5 +1,5 @@
 """
-Train the model the app uses: four small 1D CNNs whose answers are averaged.
+Train experiment 4, the app's model before src/train_listener.py: four small 1D CNNs, averaged.
 
 It hears the same voices as experiment 3 (actors 1-18), but cut to the speech itself, limited to
 the band a phone carries, and also pitched, sped up, slowed down and buried in noise.

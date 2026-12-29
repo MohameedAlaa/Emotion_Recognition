@@ -1,7 +1,8 @@
 import os
 from typing import Tuple, List
 import numpy as np
-from src.config import DATA_DIR, EMOTION_MAP, TRAIN_ACTORS, VAL_ACTORS, TEST_ACTORS
+from src.config import (CREMA_DIR, CREMA_EMOTION_MAP, CREMA_TEST_ACTORS, CREMA_VAL_ACTORS, DATA_DIR, EMOTION_MAP,
+                        TEST_ACTORS, TRAIN_ACTORS, VAL_ACTORS)
 
 def get_actor_from_path(file_path: str) -> str:
     """Extracts actor folder name from file path."""
@@ -66,3 +67,14 @@ def load_dataset_paths() -> Tuple[Tuple[List[str], List[str]], Tuple[List[str], 
                     
     verify_splits(train_paths, val_paths, test_paths)
     return (train_paths, train_labels), (val_paths, val_labels), (test_paths, test_labels)
+
+
+def load_crema_paths():
+    """CREMA-D as (paths, labels) for train, validation and test, split by actor like RAVDESS."""
+    splits = ([], []), ([], []), ([], [])
+    for path in sorted(CREMA_DIR.glob("*.wav")):
+        actor, _, emotion, _ = path.stem.split("_")  # 1001_DFA_ANG_XX
+        paths, labels = splits[2 if actor in CREMA_TEST_ACTORS else 1 if actor in CREMA_VAL_ACTORS else 0]
+        paths.append(str(path))
+        labels.append(CREMA_EMOTION_MAP[emotion])
+    return splits

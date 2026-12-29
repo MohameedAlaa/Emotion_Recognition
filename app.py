@@ -3,13 +3,14 @@ import io
 import streamlit as st
 
 from src.inference import predict
+from src.listener import SURE
 from src.speech import NoSpeechError
 
 st.set_page_config(page_title="Speech Emotion Recognition", page_icon="🎙️", layout="centered")
 
 st.title("🎙️ Speech Emotion Recognition")
 st.write("Say a sentence with feeling, or choose a recording. The model learned from actors speaking "
-         "English (RAVDESS), so clear, acted emotion works best.")
+         "English, so clear, acted emotion works best.")
 
 record_tab, file_tab = st.tabs(["Record", "Choose a file"])
 with record_tab:
@@ -31,8 +32,11 @@ if audio:
         st.error("This file could not be read as audio. Try a WAV or MP3 recording.")
     else:
         ranked = sorted(probabilities.items(), key=lambda item: item[1], reverse=True)
-        sure = "I think this is" if ranked[0][1] >= 0.5 else "Hard to tell. My best guess is"
-        st.success(f"{sure} **{emotion}** ({ranked[0][1]:.0%})")
+        if ranked[0][1] >= SURE:
+            st.success(f"I think this is **{emotion}** ({ranked[0][1]:.0%})")
+        else:
+            st.info(f"I'm not sure. It sounds most like **{emotion}** ({ranked[0][1]:.0%}) or {ranked[1][0]} ({ranked[1][1]:.0%}).")
         for name, probability in ranked:
             st.progress(probability, text=f"{name}: {probability:.0%}")
-        st.caption("On voices it never heard, the model names the right one of 8 emotions about two times in three.")
+        st.caption("On voices it never heard, the model names the right one of 7 emotions about two times in three. "
+                   "Calm includes neutral.")

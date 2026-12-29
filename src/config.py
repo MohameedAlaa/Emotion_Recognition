@@ -15,6 +15,12 @@ VAL_ACTORS = {f"Actor_{i:02d}" for i in range(19, 22)}   # 19 to 21
 TEST_ACTORS = {f"Actor_{i:02d}" for i in range(22, 25)}  # 22 to 24
 
 # Emotion Mapping
+# CREMA-D: 91 actors. These 24 are never trained on.
+CREMA_DIR = PROJECT_ROOT / "data" / "CREMA-D" / "AudioWAV"
+CREMA_VAL_ACTORS = {"1005", "1009", "1010", "1011", "1020", "1037", "1043", "1045", "1073", "1074", "1090", "1091"}
+CREMA_TEST_ACTORS = {"1006", "1012", "1014", "1017", "1021", "1026", "1028", "1069", "1071", "1075", "1083", "1086"}
+CREMA_EMOTION_MAP = {"NEU": "neutral", "HAP": "happy", "SAD": "sad", "ANG": "angry", "FEA": "fearful", "DIS": "disgust"}
+
 EMOTION_MAP = {
     '01': 'neutral',
     '02': 'calm',
@@ -49,5 +55,6 @@ AUG_NOISE_FACTOR = 0.005
 # Files
 MODEL_PATH_BASELINE = MODELS_DIR / "ser_cnn_model.keras"
 MODEL_PATH = MODELS_DIR / "ser_cnn_exp3_model.keras"
-ROBUST_MODEL_PATH = MODELS_DIR / "ser_robust.keras"  # the one the app uses
+ROBUST_MODEL_PATH = MODELS_DIR / "ser_robust.keras"
+LISTENER_PATH = MODELS_DIR / "voicenet.bin"  # the one the app uses
 ENCODER_PATH = MODELS_DIR / "label_encoder.pkl"

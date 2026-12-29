@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from src.config import CLASSES
 from src.inference import predict
+from src.listener import EMOTIONS, hear
 from src.speech import BANDS, RATE, STEPS, NoSpeechError, find_speech, windows
 
 
@@ -56,12 +56,18 @@ def test_long_recordings_are_heard_in_several_windows():
 
 def test_answer_does_not_depend_on_silence_or_loudness():
     clean = predict(wav(voice()))[1]
-    late = predict(wav(np.concatenate([np.zeros(RATE * 3, np.float32), voice() * 0.02])))[1]
-    assert set(clean) == set(CLASSES)
+    assert set(clean) == set(EMOTIONS)
     assert sum(clean.values()) == pytest.approx(1, abs=1e-4)
-    assert max(clean, key=clean.get) == max(late, key=late.get)
+    # Not through a 16-bit file: its rounding would add a hiss that this pure tone does not have.
+    silence, likeliest = np.zeros(RATE * 3, np.float32), EMOTIONS.index(max(clean, key=clean.get))
+    assert hear(voice() * 0.02) == pytest.approx(hear(voice()), abs=0.01)
+    assert hear(np.concatenate([silence, voice()])).argmax() == likeliest
+
+
+def test_a_long_recording_gets_an_answer():
+    assert sum(predict(wav(voice(9.0)))[1].values()) == pytest.approx(1, abs=1e-4)
 
 
 def test_other_sample_rates_and_stereo():
     stereo = np.column_stack([voice(rate=44100)] * 2)
-    assert predict(wav(stereo, 44100))[0] in CLASSES
+    assert predict(wav(stereo, 44100))[0] in EMOTIONS

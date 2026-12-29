@@ -6,7 +6,7 @@
   <a href="https://codealpha-emotion-recognition.streamlit.app/"><img src="https://img.shields.io/badge/Live%20Demo-Streamlit%20App-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Streamlit Demo"/></a>
   <img src="https://img.shields.io/badge/TensorFlow%20%2F%20Keras-1D%20CNN-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white" alt="TensorFlow / Keras"/>
   <img src="https://img.shields.io/badge/librosa-Log--Mel%20%C2%B7%20MFCC-E11D48?style=for-the-badge" alt="librosa"/>
-  <img src="https://img.shields.io/badge/RAVDESS-1%2C440%20Clips%20%C2%B7%2024%20Actors-F59E0B?style=for-the-badge" alt="RAVDESS"/>
+  <img src="https://img.shields.io/badge/RAVDESS%20%2B%20CREMA--D-8%2C882%20Clips%20%C2%B7%20115%20Actors-F59E0B?style=for-the-badge" alt="RAVDESS and CREMA-D"/>
   <img src="https://img.shields.io/badge/Split-Actor--Disjoint-10B981?style=for-the-badge" alt="Actor-Disjoint Split"/>
   <img src="https://img.shields.io/badge/pytest-Unit%20Tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white" alt="pytest"/>
 </p>
@@ -25,9 +25,9 @@
 
 ## Overview
 
-**Speech Emotion Recognition (SER)** is an 8-class voice emotion classifier trained on the **RAVDESS** dataset (**1,440 speech clips across 24 professional actors**) with **1D convolutional networks**. Record yourself or upload a file, and the app names the emotion: it is right on **66.1%** of clips from voices it never heard, and stays there with silence, noise or a phone line (see [Results](#experiments--honest-results)).
+**Speech Emotion Recognition (SER)** names the emotion in a voice: calm, happy, sad, angry, fearful, disgust or surprised. Record yourself or upload a file. The model in the app listens with the first layers of OpenAI's **Whisper-tiny** and was trained on **85 actors** from two datasets. On actors it never heard it is right on **80.6%** of RAVDESS clips and **65.3%** of CREMA-D clips, and it says so when it is not sure (see [Results](#experiments--honest-results)).
 
-Unlike inflated random-split SER benchmarks that leak speaker voiceprints between train and test folds, this project enforces a **strict speaker-independent (actor-disjoint) split** (`Actor_01–18` train, `Actor_19–21` validation, `Actor_22–24` test) so every test prediction evaluates true generalization to completely unseen voices.
+Unlike inflated random-split SER benchmarks that leak speaker voiceprints between train and test folds, this project enforces a **strict speaker-independent (actor-disjoint) split** so every test prediction evaluates true generalization to completely unseen voices.
 
 Test the live classifier with your own audio clips at **[codealpha-emotion-recognition.streamlit.app](https://codealpha-emotion-recognition.streamlit.app/)**.
 
@@ -35,7 +35,9 @@ Test the live classifier with your own audio clips at **[codealpha-emotion-recog
 
 ## Audio Pipeline & 1D CNN Architecture
 
-**In the app** (`src/speech.py`, `src/inference.py`): find the speech and cut the silence around it → 64-band log-mel spectrogram, 60 to 3,800 Hz (what a phone carries) → 2-second windows, levelled → four small 1D CNNs, averaged → 8 emotions. A silent recording gets a clear message instead of a guess.
+**In the app** (`src/speech.py`, `src/listener.py`): find the speech and cut the silence around it → Whisper's 80-band log-mel spectrogram → the two convolutions and first transformer layer of Whisper-tiny, unchanged → average and spread over time → a small network trained here → 7 emotions (calm includes neutral). It runs in NumPy from one 2.5 MB file, and the [portfolio](https://mohamedrefaee.vercel.app/) runs the same file in the browser. A silent recording gets a clear message instead of a guess, and below 50% confidence the app says it is not sure.
+
+**Experiment 4** used a 64-band log-mel spectrogram and four averaged 1D CNNs (`src/train_robust.py`).
 
 **Experiments 1 to 3** used the pipeline below:
 
@@ -64,13 +66,15 @@ Shared preprocessing logic in `src/features.py` guarantees bit-consistent featur
 | **Validation** | `Actor_19` – `Actor_21` | `3` | Model selection & early stopping on unseen voices |
 | **Test** | `Actor_22` – `Actor_24` | `3` (**180 clips**) | Final untouched generalization evaluation |
 
-*Note: Raw RAVDESS audio files are excluded from Git via `.gitignore` due to repository size constraints.*
+CREMA-D (91 actors) is split the same way: 67 actors train, 12 validate and 12 test, listed in `src/config.py`.
+
+*Note: Raw audio files are excluded from Git via `.gitignore` due to repository size constraints.*
 
 ---
 
 ## Experiments & Honest Results
 
-All evaluations measure **unseen-actor performance** across the **180 held-out clips** from `Actor_22`–`Actor_24`:
+These experiments were measured on the **180 held-out clips** from RAVDESS `Actor_22`–`Actor_24`, with 8 emotions:
 
 | Experiment | Features & Architecture | Training Strategy | Unseen-Actor Test Accuracy | Macro F1 | Key Finding |
 |---|---|---|---:|---:|---|
@@ -78,25 +82,29 @@ All evaluations measure **unseen-actor performance** across the **180 held-out c
 | **Exp 1** | 40 MFCCs · Reduced 1D CNN + Dropout/L2 | Heavy capacity reduction | 39.44% | 0.310 | Underfit — cutting capacity alone hurts acoustic representation |
 | **Exp 2** | 128-band Mel-Spectrogram · 2D CNN | L2 + Dropout | 23.33% | — | Severe overfitting of parameter-heavy 2D CNN on 1,440 clips |
 | **Exp 3** | **40 MFCCs · 1D CNN (`64→128→256`)** | **On-the-fly noise, time-stretch & pitch-shift** | **56.7% – 59.4%** | **0.56 – 0.59** | Good on clean clips, breaks on real recordings (below) |
-| **Exp 4 (in the app)** | **64-band log-mel, speech only · four averaged 1D CNNs** | **Pitch, speed, noise, masking, mixup** | **66.1%** | **0.64** | **Holds up on real recordings** |
+| **Exp 4** | **64-band log-mel, speech only · four averaged 1D CNNs** | **Pitch, speed, noise, masking, mixup** | **66.1%** | **0.64** | Holds up with noise and silence, but fails on another dataset (below) |
+
+### The model in the app, against Experiment 4
+
+Experiment 4 looked good on RAVDESS and was still wrong for most people who tried it. CREMA-D showed why: on 984 clips from 12 new actors it was right only 19% of the time. Both models below count neutral and calm as one emotion (`python -m src.evaluate_robust`, saved in `results/robustness.txt`):
+
+| Recording of a voice neither model heard | Exp 4 | In the app |
+|:---|---:|---:|
+| RAVDESS clip | 67.8% | **80.6%** |
+| RAVDESS, 3 s of silence first | 68.9% | **79.4%** |
+| RAVDESS, noisy room | 71.1% | **80.0%** |
+| RAVDESS, phone call | 68.3% | **81.1%** |
+| CREMA-D clip | 19.0% | **65.3%** |
+| CREMA-D, 3 s of silence first | 15.2% | **61.1%** |
+| CREMA-D, noisy room | 17.6% | **62.5%** |
+| CREMA-D, phone call | 19.3% | **63.1%** |
+
+When the app is sure (83% of the RAVDESS clips, 71% of the CREMA-D clips) it is right on 86% and 73% of them.
+
+Limits: all voices are actors speaking English, so everyday speech and other languages will score lower. Happy is often missed on RAVDESS (recall 0.46), and fearful is the weakest on CREMA-D (0.51).
 
 > [!NOTE]
 > **Reconciling Saved vs. Notebook Runs:** On the 180 unseen-actor test clips, Exp 3 achieved **59.44% test accuracy / 0.59 macro F1** (`test loss = 1.2792`) in the saved production checkpoint evaluation (`results/classification_report.txt`, `models/ser_cnn_exp3_model.keras`) and **56.67% test accuracy (~0.56 macro F1)** in the newer notebook re-execution (`notebooks/CodeAlpha_Task2_Emotion_Recognition.ipynb`). Reporting **56.7%–59.4% accuracy** and **0.56–0.59 macro F1** honestly captures normal stochastic variance on a 180-clip speaker-disjoint test set.
-
-### Recordings are not dataset clips
-
-The same 180 test clips, changed the way real recordings differ (`python -m src.evaluate_robust`, saved in `results/robustness.txt`):
-
-| Recording | Exp 3 | Exp 4 (in the app) |
-|:---|---:|---:|
-| RAVDESS clip | 56.7% | **66.1%** |
-| 3 s of silence first | 13.3% | **67.2%** |
-| 6 s, noise around the speech | 32.2% | **66.7%** |
-| Noisy room | 48.3% | **67.2%** |
-| Phone call | 28.3% | **67.2%** |
-| Quiet microphone | 56.7% | **66.1%** |
-
-Limits: RAVDESS is acted North American English, so everyday speech and other languages will score lower. Sad (recall 0.29) and neutral (0.42) are the weakest.
 
 ### Exp 3 Per-Class Breakdown (`results/classification_report.txt` · 180 Unseen-Actor Clips)
 
@@ -130,11 +138,14 @@ CodeAlpha_Emotion_Recognition/
 │   ├── train.py             # Training orchestration & model checkpointing
 │   ├── evaluate.py          # Unseen-actor classification report & confusion matrix
 │   ├── speech.py            # Finds the speech and turns it into what the app's model hears
-│   ├── train_robust.py      # Trains the app's model (Exp 4)
-│   ├── evaluate_robust.py   # Exp 3 against Exp 4 on altered recordings
+│   ├── listener.py          # The model in the app, in NumPy
+│   ├── train_listener.py    # Trains the model in the app
+│   ├── train_robust.py      # Trains Exp 4
+│   ├── evaluate_robust.py   # Exp 4 against the app on both datasets and altered recordings
 │   └── inference.py         # Prediction for the app
 ├── models/
-│   ├── ser_robust.keras          # Exp 4, used by the app
+│   ├── voicenet.bin              # Used by the app
+│   ├── ser_robust.keras          # Exp 4
 │   ├── ser_cnn_exp3_model.keras  # Exp 3 augmented 1D CNN checkpoint
 │   ├── ser_cnn_model.keras       # Baseline 1D CNN checkpoint
 │   └── label_encoder.pkl         # Fitted 8-class LabelEncoder
@@ -171,7 +182,7 @@ python -m pytest tests/ -v
 
 ### 3. Launch the Streamlit Web App
 
-Uses `models/ser_robust.keras`:
+Uses `models/voicenet.bin`:
 
 ```bash
 streamlit run app.py
@@ -181,7 +192,15 @@ streamlit run app.py
 
 ```bash
 python run_pipeline.py          # baseline experiments
-pip install torch
-python -m src.train_robust      # the model in the app
+pip install torch safetensors
+python -m src.train_listener    # the model in the app; its docstring lists the three downloads
 python -m src.evaluate_robust
 ```
+
+---
+
+## Credits
+
+- [RAVDESS](https://zenodo.org/records/1188976), Livingstone & Russo 2018, CC BY-NC-SA 4.0
+- [CREMA-D](https://github.com/CheyneyComputerScience/CREMA-D), Cao et al. 2014, Open Database License
+- [Whisper-tiny](https://huggingface.co/openai/whisper-tiny), OpenAI, Apache 2.0. `models/voicenet.bin` contains its first layers, stored as 8-bit numbers.
