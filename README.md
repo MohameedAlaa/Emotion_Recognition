@@ -4,8 +4,8 @@
 
 <p>
   <a href="https://codealpha-emotion-recognition.streamlit.app/"><img src="https://img.shields.io/badge/Live%20Demo-Streamlit%20App-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Streamlit Demo"/></a>
-  <img src="https://img.shields.io/badge/TensorFlow%20%2F%20Keras-1D%20CNN-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white" alt="TensorFlow / Keras"/>
-  <img src="https://img.shields.io/badge/librosa-Log--Mel%20%C2%B7%20MFCC-E11D48?style=for-the-badge" alt="librosa"/>
+  <img src="https://img.shields.io/badge/Whisper--tiny-First%20Layers%20%2B%20NumPy-FF6F00?style=for-the-badge" alt="First layers of Whisper-tiny, run in NumPy"/>
+  <img src="https://img.shields.io/badge/New%20Voices-80.6%25%20RAVDESS%20%C2%B7%2065.3%25%20CREMA--D-E11D48?style=for-the-badge" alt="80.6% on new RAVDESS voices, 65.3% on new CREMA-D voices"/>
   <img src="https://img.shields.io/badge/RAVDESS%20%2B%20CREMA--D-8%2C882%20Clips%20%C2%B7%20115%20Actors-F59E0B?style=for-the-badge" alt="RAVDESS and CREMA-D"/>
   <img src="https://img.shields.io/badge/Split-Actor--Disjoint-10B981?style=for-the-badge" alt="Actor-Disjoint Split"/>
   <img src="https://img.shields.io/badge/pytest-Unit%20Tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white" alt="pytest"/>
@@ -13,9 +13,9 @@
 
 <p>
   <a href="https://codealpha-emotion-recognition.streamlit.app/"><strong>Launch Voice Emotion App ↗</strong></a> •
-  <a href="#audio-pipeline--1d-cnn-architecture">Pipeline</a> •
+  <a href="#how-it-listens">Pipeline</a> •
   <a href="#speaker-independent-splitting-discipline">Anti-Leakage Split</a> •
-  <a href="#experiments--honest-results">Results</a> •
+  <a href="#the-model-in-the-app-against-experiment-4">Results</a> •
   <a href="#quick-start">Quick Start</a>
 </p>
 
@@ -33,7 +33,7 @@ Test the live classifier with your own audio clips at **[codealpha-emotion-recog
 
 ---
 
-## Audio Pipeline & 1D CNN Architecture
+## How It Listens
 
 **In the app** (`src/speech.py`, `src/listener.py`): find the speech and cut the silence around it → Whisper's 80-band log-mel spectrogram → the two convolutions and first transformer layer of Whisper-tiny, unchanged → average and spread over time → a small network trained here → 7 emotions (calm includes neutral). It runs in NumPy from one 2.5 MB file, and the [portfolio](https://mohamedrefaee.vercel.app/) runs the same file in the browser. A silent recording gets a clear message instead of a guess, and below 50% confidence the app says it is not sure.
 
