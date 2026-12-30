@@ -6,9 +6,9 @@ from src.inference import predict
 from src.listener import SURE
 from src.speech import NoSpeechError
 
-st.set_page_config(page_title="Speech Emotion Recognition", page_icon="🎙️", layout="centered")
+st.set_page_config(page_title="Speech Emotion Recognition", page_icon=":material/mic:", layout="centered")
 
-st.title("🎙️ Speech Emotion Recognition")
+st.title("Speech Emotion Recognition")
 st.write("Say a sentence with feeling, or choose a recording. The model learned from actors speaking "
          "English and Arabic, so clear, acted emotion works best.")
 
