@@ -1,6 +1,6 @@
 <div align="center">
 
-![Speech Emotion Recognition Banner](docs/banner.svg)
+![One sentence, said in seven emotions: calm, happy, sad, angry, fearful, disgusted and surprised](docs/banner.svg)
 
 <p>
   <a href="https://codealpha-emotion-recognition.streamlit.app/"><img src="https://img.shields.io/badge/Live%20Demo-Streamlit%20App-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Streamlit Demo"/></a>
@@ -170,7 +170,7 @@ CodeAlpha_Emotion_Recognition/
 │   └── CodeAlpha_Task2_Emotion_Recognition.ipynb  # Full EDA, ablations & visualizations
 ├── results/                 # classification_report.txt, confusion_matrix.png, training history
 ├── docs/
-│   └── banner.svg           # Animated acoustic signal lab hero banner
+│   └── banner.svg           # Animated banner with a sentence from RAVDESS
 └── tests/
     ├── test_data_loader.py  # Actor split & zero-leakage verification tests
     ├── test_speech.py       # Silence, noise, loudness, length and file format tests
