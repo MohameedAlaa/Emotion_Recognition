@@ -1,0 +1,18 @@
+Arabic, 496 recordings of 24 speakers, each heard by a model that never heard that speaker.
+Right: 55.4%. Sure of 55% of them, and right on 65% of those.
+Hejazi     62.1%
+Jordanian  51.6%
+Moroccan   57.3%
+Najdi      50.8%
+
+              precision    recall  f1-score   support
+
+       angry       0.47      0.58      0.52       124
+        calm       0.49      0.56      0.52       124
+     fearful       0.00      0.00      0.00         0
+       happy       0.61      0.42      0.50       124
+         sad       0.72      0.65      0.68       124
+
+    accuracy                           0.55       496
+   macro avg       0.46      0.44      0.44       496
+weighted avg       0.57      0.55      0.56       496

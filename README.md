@@ -5,8 +5,8 @@
 <p>
   <a href="https://codealpha-emotion-recognition.streamlit.app/"><img src="https://img.shields.io/badge/Live%20Demo-Streamlit%20App-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Streamlit Demo"/></a>
   <img src="https://img.shields.io/badge/Whisper--tiny-First%20Layers%20%2B%20NumPy-FF6F00?style=for-the-badge" alt="First layers of Whisper-tiny, run in NumPy"/>
-  <img src="https://img.shields.io/badge/New%20Voices-80.6%25%20RAVDESS%20%C2%B7%2065.3%25%20CREMA--D-E11D48?style=for-the-badge" alt="80.6% on new RAVDESS voices, 65.3% on new CREMA-D voices"/>
-  <img src="https://img.shields.io/badge/RAVDESS%20%2B%20CREMA--D-8%2C882%20Clips%20%C2%B7%20115%20Actors-F59E0B?style=for-the-badge" alt="RAVDESS and CREMA-D"/>
+  <img src="https://img.shields.io/badge/New%20Voices-77.8%25%20RAVDESS%20%C2%B7%2065.7%25%20CREMA--D%20%C2%B7%2055.4%25%20Arabic-E11D48?style=for-the-badge" alt="On new voices: 77.8% on RAVDESS, 65.7% on CREMA-D, 55.4% in Arabic"/>
+  <img src="https://img.shields.io/badge/English%20%2B%20Arabic-9%2C378%20Clips%20%C2%B7%20139%20Voices-F59E0B?style=for-the-badge" alt="English and Arabic recordings"/>
   <img src="https://img.shields.io/badge/Split-Actor--Disjoint-10B981?style=for-the-badge" alt="Actor-Disjoint Split"/>
   <img src="https://img.shields.io/badge/pytest-Unit%20Tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white" alt="pytest"/>
 </p>
@@ -25,7 +25,7 @@
 
 ## Overview
 
-**Speech Emotion Recognition (SER)** names the emotion in a voice: calm, happy, sad, angry, fearful, disgust or surprised. Record yourself or upload a file. The model in the app listens with the first layers of OpenAI's **Whisper-tiny** and was trained on **85 actors** from two datasets. On actors it never heard it is right on **80.6%** of RAVDESS clips and **65.3%** of CREMA-D clips, and it says so when it is not sure (see [Results](#experiments--honest-results)).
+**Speech Emotion Recognition (SER)** names the emotion in a voice: calm, happy, sad, angry, fearful, disgust or surprised. Record yourself or upload a file. The model in the app listens with the first layers of OpenAI's **Whisper-tiny** and was trained on **85 actors speaking English** and **24 people speaking Arabic**. On voices it never heard it is right on **77.8%** of RAVDESS clips and **65.7%** of CREMA-D clips (English), and on **55.4%** of the Arabic recordings. It says so when it is not sure (see [Results](#experiments--honest-results)).
 
 Unlike inflated random-split SER benchmarks that leak speaker voiceprints between train and test folds, this project enforces a **strict speaker-independent (actor-disjoint) split** so every test prediction evaluates true generalization to completely unseen voices.
 
@@ -68,6 +68,8 @@ Shared preprocessing logic in `src/features.py` guarantees bit-consistent featur
 
 CREMA-D (91 actors) is split the same way: 67 actors train, 12 validate and 12 test, listed in `src/config.py`.
 
+The Arabic set has only 24 speakers, so all of them train the app's model. Its Arabic score comes from six more models, each trained without a sixth of the speakers and tested on those (`src/evaluate_arabic.py`).
+
 *Note: Raw audio files are excluded from Git via `.gitignore` due to repository size constraints.*
 
 ---
@@ -90,18 +92,32 @@ Experiment 4 looked good on RAVDESS and was still wrong for most people who trie
 
 | Recording of a voice neither model heard | Exp 4 | In the app |
 |:---|---:|---:|
-| RAVDESS clip | 67.8% | **80.6%** |
-| RAVDESS, 3 s of silence first | 68.9% | **79.4%** |
-| RAVDESS, noisy room | 71.1% | **80.0%** |
-| RAVDESS, phone call | 68.3% | **81.1%** |
-| CREMA-D clip | 19.0% | **65.3%** |
-| CREMA-D, 3 s of silence first | 15.2% | **61.1%** |
-| CREMA-D, noisy room | 17.6% | **62.5%** |
-| CREMA-D, phone call | 19.3% | **63.1%** |
+| RAVDESS clip | 67.8% | **77.8%** |
+| RAVDESS, 3 s of silence first | 68.9% | **75.6%** |
+| RAVDESS, noisy room | 71.1% | **77.8%** |
+| RAVDESS, phone call | 68.3% | **76.7%** |
+| CREMA-D clip | 19.0% | **65.7%** |
+| CREMA-D, 3 s of silence first | 15.2% | **61.9%** |
+| CREMA-D, noisy room | 17.6% | **63.0%** |
+| CREMA-D, phone call | 19.3% | **62.1%** |
 
-When the app is sure (83% of the RAVDESS clips, 71% of the CREMA-D clips) it is right on 86% and 73% of them.
+When the app is sure (79% of the RAVDESS clips, 69% of the CREMA-D clips) it is right on 85% and 74% of them.
 
-Limits: all voices are actors speaking English, so everyday speech and other languages will score lower. Happy is often missed on RAVDESS (recall 0.46), and fearful is the weakest on CREMA-D (0.51).
+### Arabic
+
+Trained on English only, the model was right on just **19.6%** of 496 Arabic recordings (angry, happy, sad and neutral, in four dialects). With Arabic in the training it is right on **55.4%**, measured on speakers it did not hear (`python -m src.evaluate_arabic`, saved in `results/arabic.txt`):
+
+| Hejazi | Moroccan | Jordanian | Najdi | All |
+|---:|---:|---:|---:|---:|
+| 62.1% | 57.3% | 51.6% | 50.8% | **55.4%** |
+
+This cost some accuracy on RAVDESS: 80.6% before, 77.8% now. Most of that is luck of the draw: over five trainings each, RAVDESS averaged 79.1% without Arabic and 78.0% with it.
+
+### Limits
+
+- The recordings are acted, so everyday speech will score lower.
+- Egyptian and other dialects are not tested, and neither are fearful, disgust and surprised in Arabic.
+- The weakest emotions are sad on RAVDESS (recall 0.42), fearful on CREMA-D (0.50) and happy in Arabic (0.42).
 
 > [!NOTE]
 > **Reconciling Saved vs. Notebook Runs:** On the 180 unseen-actor test clips, Exp 3 achieved **59.44% test accuracy / 0.59 macro F1** (`test loss = 1.2792`) in the saved production checkpoint evaluation (`results/classification_report.txt`, `models/ser_cnn_exp3_model.keras`) and **56.67% test accuracy (~0.56 macro F1)** in the newer notebook re-execution (`notebooks/CodeAlpha_Task2_Emotion_Recognition.ipynb`). Reporting **56.7%–59.4% accuracy** and **0.56–0.59 macro F1** honestly captures normal stochastic variance on a 180-clip speaker-disjoint test set.
@@ -140,6 +156,7 @@ CodeAlpha_Emotion_Recognition/
 │   ├── speech.py            # Finds the speech and turns it into what the app's model hears
 │   ├── listener.py          # The model in the app, in NumPy
 │   ├── train_listener.py    # Trains the model in the app
+│   ├── evaluate_arabic.py   # The app's model on Arabic speakers it never heard
 │   ├── train_robust.py      # Trains Exp 4
 │   ├── evaluate_robust.py   # Exp 4 against the app on both datasets and altered recordings
 │   └── inference.py         # Prediction for the app
@@ -193,7 +210,8 @@ streamlit run app.py
 ```bash
 python run_pipeline.py          # baseline experiments
 pip install torch safetensors
-python -m src.train_listener    # the model in the app; its docstring lists the three downloads
+python -m src.train_listener    # the model in the app; its docstring lists the downloads
+python -m src.evaluate_arabic
 python -m src.evaluate_robust
 ```
 
@@ -203,4 +221,5 @@ python -m src.evaluate_robust
 
 - [RAVDESS](https://zenodo.org/records/1188976), Livingstone & Russo 2018, CC BY-NC-SA 4.0
 - [CREMA-D](https://github.com/CheyneyComputerScience/CREMA-D), Cao et al. 2014, Open Database License
+- [Arabic Multi-Dialect Emotional Speech](https://huggingface.co/datasets/datahiveai/arabic-multidialect-emotional-speech-demo), DataHive AI, CC BY-NC 4.0. `models/voicenet.bin` was trained on it and on RAVDESS, so use that file for non-commercial work only.
 - [Whisper-tiny](https://huggingface.co/openai/whisper-tiny), OpenAI, Apache 2.0. `models/voicenet.bin` contains its first layers, stored as 8-bit numbers.

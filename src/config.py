@@ -21,6 +21,9 @@ CREMA_VAL_ACTORS = {"1005", "1009", "1010", "1011", "1020", "1037", "1043", "104
 CREMA_TEST_ACTORS = {"1006", "1012", "1014", "1017", "1021", "1026", "1028", "1069", "1071", "1075", "1083", "1086"}
 CREMA_EMOTION_MAP = {"NEU": "neutral", "HAP": "happy", "SAD": "sad", "ANG": "angry", "FEA": "fearful", "DIS": "disgust"}
 
+# Arabic: 24 people, 4 dialects, 4 emotions. src/evaluate_arabic.py holds out whole speakers.
+ARABIC_PATH = PROJECT_ROOT / "data" / "arabic-emotional-speech.parquet"
+
 EMOTION_MAP = {
     '01': 'neutral',
     '02': 'calm',

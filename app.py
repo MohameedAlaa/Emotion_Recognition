@@ -10,7 +10,7 @@ st.set_page_config(page_title="Speech Emotion Recognition", page_icon="🎙️",
 
 st.title("🎙️ Speech Emotion Recognition")
 st.write("Say a sentence with feeling, or choose a recording. The model learned from actors speaking "
-         "English, so clear, acted emotion works best.")
+         "English and Arabic, so clear, acted emotion works best.")
 
 record_tab, file_tab = st.tabs(["Record", "Choose a file"])
 with record_tab:
@@ -38,5 +38,5 @@ if audio:
             st.info(f"I'm not sure. It sounds most like **{emotion}** ({ranked[0][1]:.0%}) or {ranked[1][0]} ({ranked[1][1]:.0%}).")
         for name, probability in ranked:
             st.progress(probability, text=f"{name}: {probability:.0%}")
-        st.caption("On voices it never heard, the model names the right one of 7 emotions about two times in three. "
-                   "Calm includes neutral.")
+        st.caption("On voices it never heard, the model is right about two times in three in English, and just over half "
+                   "the time in Saudi, Jordanian and Moroccan Arabic. Calm includes neutral.")

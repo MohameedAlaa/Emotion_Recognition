@@ -1,7 +1,7 @@
 import os
 from typing import Tuple, List
 import numpy as np
-from src.config import (CREMA_DIR, CREMA_EMOTION_MAP, CREMA_TEST_ACTORS, CREMA_VAL_ACTORS, DATA_DIR, EMOTION_MAP,
+from src.config import (ARABIC_PATH, CREMA_DIR, CREMA_EMOTION_MAP, CREMA_TEST_ACTORS, CREMA_VAL_ACTORS, DATA_DIR, EMOTION_MAP,
                         TEST_ACTORS, TRAIN_ACTORS, VAL_ACTORS)
 
 def get_actor_from_path(file_path: str) -> str:
@@ -78,3 +78,12 @@ def load_crema_paths():
         paths.append(str(path))
         labels.append(CREMA_EMOTION_MAP[emotion])
     return splits
+
+
+def load_arabic_rows():
+    """The Arabic recordings: audio (the bytes of a file), emotion, speaker, dialect, and whether its reviewers heard that emotion."""
+    import pyarrow.parquet as parquet
+    names = {"recording_style": "emotion", "speaker_id": "speaker", "dialect": "dialect", "emotion_match": "agreed"}
+    rows = parquet.read_table(ARABIC_PATH, columns=["audio", *names]).to_pylist()
+    return [{"audio": row["audio"]["bytes"], **{ours: row[theirs] for theirs, ours in names.items()},
+             "emotion": row["recording_style"].lower()} for row in rows]

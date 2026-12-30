@@ -1,43 +1,43 @@
 Recording                           Experiment 4  In the app
-RAVDESS, Dataset clip                      67.8%       80.6%
-RAVDESS, 3 s of silence first              68.9%       79.4%
-RAVDESS, Noise around the speech           68.9%       79.4%
-RAVDESS, Noisy room                        71.1%       80.0%
-RAVDESS, Phone call                        68.3%       81.1%
-RAVDESS, Quiet microphone                  67.8%       80.6%
-CREMA-D, Dataset clip                      19.0%       65.3%
-CREMA-D, 3 s of silence first              15.2%       61.1%
-CREMA-D, Noise around the speech           14.5%       57.1%
-CREMA-D, Noisy room                        17.6%       62.5%
-CREMA-D, Phone call                        19.3%       63.1%
-CREMA-D, Quiet microphone                  19.0%       65.3%
+RAVDESS, Dataset clip                      67.8%       77.8%
+RAVDESS, 3 s of silence first              68.9%       75.6%
+RAVDESS, Noise around the speech           68.9%       78.3%
+RAVDESS, Noisy room                        71.1%       77.8%
+RAVDESS, Phone call                        68.3%       76.7%
+RAVDESS, Quiet microphone                  67.8%       77.8%
+CREMA-D, Dataset clip                      19.0%       65.7%
+CREMA-D, 3 s of silence first              15.2%       61.9%
+CREMA-D, Noise around the speech           14.5%       56.8%
+CREMA-D, Noisy room                        17.6%       63.0%
+CREMA-D, Phone call                        19.3%       62.1%
+CREMA-D, Quiet microphone                  19.0%       65.7%
 
-In the app, RAVDESS (180 clips). Sure of 83% of them, and right on 86% of those.
+In the app, RAVDESS (180 clips). Sure of 79% of them, and right on 85% of those.
               precision    recall  f1-score   support
 
        angry       0.88      0.88      0.88        24
-        calm       0.72      1.00      0.84        36
-     disgust       0.91      0.83      0.87        24
-     fearful       0.87      0.83      0.85        24
-       happy       0.85      0.46      0.59        24
-         sad       0.81      0.54      0.65        24
-   surprised       0.75      1.00      0.86        24
+        calm       0.70      0.92      0.80        36
+     disgust       0.83      0.83      0.83        24
+     fearful       0.84      0.88      0.86        24
+       happy       0.80      0.50      0.62        24
+         sad       0.71      0.42      0.53        24
+   surprised       0.74      0.96      0.84        24
 
-    accuracy                           0.81       180
-   macro avg       0.83      0.79      0.79       180
-weighted avg       0.82      0.81      0.79       180
+    accuracy                           0.78       180
+   macro avg       0.79      0.77      0.76       180
+weighted avg       0.78      0.78      0.76       180
 
-In the app, CREMA-D (984 clips). Sure of 71% of them, and right on 73% of those.
+In the app, CREMA-D (984 clips). Sure of 69% of them, and right on 74% of those.
               precision    recall  f1-score   support
 
-       angry       0.84      0.77      0.81       168
-        calm       0.68      0.73      0.70       144
-     disgust       0.62      0.65      0.64       168
-     fearful       0.64      0.51      0.57       168
-       happy       0.68      0.64      0.66       168
+       angry       0.87      0.74      0.80       168
+        calm       0.68      0.74      0.71       144
+     disgust       0.60      0.67      0.63       168
+     fearful       0.66      0.50      0.57       168
+       happy       0.71      0.68      0.70       168
    no answer       0.00      0.00      0.00         0
-         sad       0.51      0.63      0.57       168
+         sad       0.50      0.61      0.55       168
 
-    accuracy                           0.65       984
-   macro avg       0.57      0.56      0.56       984
-weighted avg       0.66      0.65      0.66       984
+    accuracy                           0.66       984
+   macro avg       0.58      0.56      0.57       984
+weighted avg       0.67      0.66      0.66       984
